@@ -1,0 +1,8 @@
+{
+  "name": "ExpenseWise",
+  "description": "Modern personal finance manager with interactive analytics, budget & savings goal tracking, expense forecasting, and a Gemini-powered AI financial advisor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

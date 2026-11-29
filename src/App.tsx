@@ -9,6 +9,7 @@ import Transactions from '@/pages/Transactions';
 import Budget from '@/pages/Budget';
 import Analytics from '@/pages/Analytics';
 import SavingsGoals from '@/pages/SavingsGoals';
+import AiAdvisor from '@/pages/AiAdvisor';
 import Settings from '@/pages/Settings';
 import Login from '@/pages/Login';
 import {
@@ -28,9 +29,8 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // sync the signed-in user's name into the profile section
   useEffect(() => {
-    setUserName(session.name);
+    setUserName(session.name, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.name]);
 
@@ -51,12 +51,13 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
     budget: <Budget />,
     analytics: <Analytics />,
     goals: <SavingsGoals />,
+    assistant: <AiAdvisor />,
     settings: <Settings />,
   };
   const current = pages[page] ?? pages.dashboard;
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-[#F7F8FA] dark:bg-[#090A10]">
       <Sidebar
         page={page}
         setPage={setPage}
@@ -66,12 +67,12 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
         setMobileOpen={setMobileOpen}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar onMenu={() => setMobileOpen(true)} onLogout={onLogout} />
-        <main key={page} className="animate-fade-up flex-1 p-4 sm:p-6">
+        <Topbar page={page} setPage={setPage} onMenu={() => setMobileOpen(true)} onLogout={onLogout} />
+        <main key={page} className="animate-fade-up mx-auto w-full max-w-[1400px] flex-1 p-4 pb-20 sm:p-6 lg:pb-8">
           {current}
         </main>
-        <footer className="px-6 pb-5 text-center text-xs text-navy-300 dark:text-slate-600">
-          ExpenseWise — Smart Expense Tracker · Signed in as {session.email}
+        <footer className="hidden border-t border-slate-200/70 px-6 py-4 text-center text-xs text-slate-400 lg:block dark:border-[#161826] dark:text-slate-500">
+          ExpenseWise · Personal Finance Manager · Signed in as {session.email}
         </footer>
       </div>
       <Toast />
@@ -82,7 +83,6 @@ function Shell({ session, onLogout }: { session: Session; onLogout: () => void }
 export default function App() {
   const [session, setSessionState] = useState<Session | null>(() => getSession());
 
-  // seed sample data once, on very first visit
   useState(() => {
     if (ensureFreshInstall()) {
       save('transactions', makeSampleTransactions());

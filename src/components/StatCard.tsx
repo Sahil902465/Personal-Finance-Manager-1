@@ -4,23 +4,45 @@ interface StatCardProps {
   title: string;
   value: string;
   icon: ReactNode;
-  accent: string;
+  accent?: string;
   sub?: string;
+  trend?: {
+    label: string;
+    tone: 'positive' | 'negative' | 'neutral';
+  };
 }
 
-export default function StatCard({ title, value, icon, accent, sub }: StatCardProps) {
+export default function StatCard({ title, value, icon, accent, sub, trend }: StatCardProps) {
+  const trendColor =
+    trend?.tone === 'positive'
+      ? 'text-emerald-600 dark:text-emerald-400'
+      : trend?.tone === 'negative'
+        ? 'text-rose-600 dark:text-rose-400'
+        : 'text-slate-500 dark:text-slate-400';
+
   return (
-    <div className="animate-fade-up rounded-2xl bg-white p-5 shadow-card transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 dark:bg-navy-900 dark:shadow-none dark:ring-1 dark:ring-navy-700/60">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm font-medium text-navy-400 dark:text-slate-400">{title}</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
-          {sub && <p className="mt-1 text-xs text-navy-300 dark:text-slate-500">{sub}</p>}
+    <div className="rounded-xl border border-slate-200/80 bg-white p-5 transition-colors duration-150 hover:border-slate-300 dark:border-[#1E2133] dark:bg-[#11131D] dark:hover:border-[#2D324C]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</p>
+          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-slate-900 tabular-nums dark:text-white">
+            {value}
+          </p>
         </div>
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white ${accent}`}>
+        <div
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+            accent ?? 'bg-lav-600/12 text-lav-600 dark:bg-lav-500/15 dark:text-lav-400'
+          }`}
+        >
           {icon}
         </div>
       </div>
+      {(sub || trend) && (
+        <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+          {sub && <span className="truncate text-slate-500 dark:text-slate-400">{sub}</span>}
+          {trend && <span className={`shrink-0 font-medium tabular-nums ${trendColor}`}>{trend.label}</span>}
+        </div>
+      )}
     </div>
   );
 }
