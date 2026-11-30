@@ -1,5 +1,11 @@
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS, todayISO, type Transaction } from './types';
 
+/*
+ * Local-storage helpers for UI-only preferences (dark mode fallback, dismissed
+ * alert IDs). All financial data now lives in Supabase. The old fake-auth and
+ * localStorage user/session code has been removed in favour of Supabase Auth.
+ */
+
 const PREFIX = 'expensewise.';
 
 export function load<T>(key: string, fallback: T): T {
@@ -38,7 +44,22 @@ function dateInPastMonth(monthsAgo: number, dayOfMonth: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function makeSampleTransactions(): Transaction[] {
+export interface SampleTransactionInput {
+  title: string;
+  amount: number;
+  type: 'income' | 'expense';
+  category: string;
+  paymentMethod: string;
+  monthsAgo: number;
+  day: number;
+  description: string;
+}
+
+/**
+ * Returns sample transaction payloads (without ids) ready to be inserted into
+ * the Supabase `transactions` table for the current user.
+ */
+export function makeSampleTransactionInputs(): Omit<Transaction, 'id'>[] {
   const entries: Array<[string, number, 'income' | 'expense', string, string, number, number, string]> = [
     // Current month
     ['Monthly salary', 58000, 'income', 'Salary', 'Bank Transfer', 0, 1, 'Monthly payroll credit'],
@@ -78,7 +99,6 @@ export function makeSampleTransactions(): Transaction[] {
   ];
 
   return entries.map(([title, amount, type, category, paymentMethod, monthsAgo, day, description]) => ({
-    id: crypto.randomUUID(),
     title,
     amount,
     type,
@@ -103,67 +123,4 @@ export function defaultCategoryBudgets(): Record<string, number> {
   };
 }
 
-export function ensureFreshInstall(): boolean {
-  return localStorage.getItem('expensewise.seeded') === null;
-}
-
-export function markSeeded(): void {
-  localStorage.setItem('expensewise.seeded', '1');
-}
-
 export { todayISO, EXPENSE_CATEGORIES };
-
-/* ---------- simple client-side auth (preserved for existing compatibility) ---------- */
-
-export interface StoredUser {
-  name: string;
-  email: string;
-  passwordHash: string;
-}
-
-function simpleHash(text: string): string {
-  let h1 = 0xdeadbeef ^ text.length;
-  let h2 = 0x41c6ce57 ^ text.length;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return `${(h2 >>> 0).toString(36)}${(h1 >>> 0).toString(36)}`;
-}
-
-export function getUsers(): StoredUser[] {
-  return load('users', [] as StoredUser[]);
-}
-
-export function registerUser(name: string, email: string, password: string): StoredUser {
-  const users = getUsers();
-  const user: StoredUser = { name, email: email.toLowerCase(), passwordHash: simpleHash(password) };
-  users.push(user);
-  save('users', users);
-  return user;
-}
-
-export function authenticate(email: string, password: string): StoredUser | null {
-  const target = simpleHash(password);
-  return getUsers().find((u) => u.email === email.toLowerCase() && u.passwordHash === target) ?? null;
-}
-
-export interface Session {
-  name: string;
-  email: string;
-}
-
-export function getSession(): Session | null {
-  return load('session', null as Session | null);
-}
-
-export function setSession(user: StoredUser): void {
-  save('session', { name: user.name, email: user.email });
-}
-
-export function clearSession(): void {
-  remove('session');
-}
